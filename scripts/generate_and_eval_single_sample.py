@@ -56,6 +56,7 @@ class EvalConfig(Config):
         self.model_name = "deepseek-coder"
         self.max_tokens = 4096
         self.temperature = 0.0
+        self.server_address = "localhost"
 
         # Logging
         self.logdir = os.path.join(REPO_TOP_DIR, "results/eval_logs")
@@ -145,6 +146,7 @@ def main(config: EvalConfig):
         max_tokens=config.max_tokens,
         verbose=config.verbose,
         time_generation=True,
+        server_address=config.server_address,
     )
 
     # Use appropriate prompt constructor based on backend

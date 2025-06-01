@@ -57,8 +57,10 @@ class GenerationConfig(Config):
         self.api_query_interval = 0.0
 
         # Inference config
-        self.server_type = "deepseek"
-        self.model_name = "deepseek-coder"
+        # self.server_type = "deepseek"
+        # self.model_name = "deepseek-coder"
+        self.server_type = REQUIRED
+        self.model_name = REQUIRED
         self.max_tokens = 4096
         self.temperature = 0.0
 

@@ -17,6 +17,7 @@ from tqdm import tqdm
 # API clients
 from together import Together
 from openai import OpenAI
+from openai import AzureOpenAI
 import google.generativeai as genai
 import anthropic
 
@@ -33,6 +34,9 @@ import hashlib
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
+from dotenv import load_dotenv
+load_dotenv()
+
 # Define API key access
 TOGETHER_KEY = os.environ.get("TOGETHER_API_KEY")
 DEEPSEEK_KEY = os.environ.get("DEEPSEEK_API_KEY")
@@ -42,6 +46,10 @@ SGLANG_KEY = os.environ.get("SGLANG_API_KEY")  # for Local Deployment
 ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY")
 SAMBANOVA_API_KEY = os.environ.get("SAMBANOVA_API_KEY")
 FIREWORKS_API_KEY = os.environ.get("FIREWORKS_API_KEY")
+
+AZURE_OPENAI_KEY = os.environ.get("AZURE_OPENAI_API_KEY")
+AZURE_OPENAI_ENDPOINT = os.environ.get("AZURE_OPENAI_ENDPOINT")
+AZURE_OPENAI_API_VERSION = os.environ.get("AZURE_OPENAI_API_VERSION", "2024-02-15-preview")
 
 
 ########################################################
@@ -114,6 +122,7 @@ def query_server(
     # Select model and client based on arguments
     match server_type:
         case "sglang":
+            import pdb; pdb.set_trace()
             url = f"http://{server_address}:{server_port}"
             client = OpenAI(
                 api_key=SGLANG_KEY, base_url=f"{url}/v1", timeout=None, max_retries=0
@@ -156,6 +165,13 @@ def query_server(
             
         case "openai":
             client = OpenAI(api_key=OPENAI_KEY)
+            model = model_name
+        case "azureopenai":
+            client = AzureOpenAI(
+                api_key=AZURE_OPENAI_KEY,
+                azure_endpoint=f"{AZURE_OPENAI_ENDPOINT}",
+                api_version=AZURE_OPENAI_API_VERSION
+            )
             model = model_name
         case _:
             raise NotImplementedError
@@ -251,10 +267,9 @@ def query_server(
                 # do not use temperature or top_p
             )
         outputs = [choice.message.content for choice in response.choices]
-    elif server_type == "openai":
+    elif server_type in ["openai", "azureopenai"]:
         if is_reasoning_model:
-            assert "o1" in model or "o3" in model, "Only support o1 and o3 for now"
-            print(f"Using OpenAI reasoning model: {model} with reasoning effort {reasoning_effort}")
+            assert "o1" in model or "o3" in model or "o4" in model, "Only support o1, o3, and o4 for now"
             print(f"Using OpenAI reasoning model: {model} with reasoning effort {reasoning_effort}")
             response = client.chat.completions.create(
                 model=model,
@@ -388,6 +403,11 @@ SERVER_PRESETS = {
         "temperature": 0.0,
         "max_tokens": 4096,
     },
+    "azureopenai": {
+        "model_name": "gpt-4",  # This should match your Azure OpenAI deployment name
+        "temperature": 0.0,
+        "max_tokens": 4096,
+    },
     "sambanova": {
         "model_name": "Meta-Llama-3.1-405B-Instruct",
         "temperature": 0.1,
@@ -405,6 +425,9 @@ def create_inference_server_from_presets(server_type: str = None,
     """
     Return a callable function that queries LLM with given settings
     """
+    def _is_reasoning_model(model_name: str):
+        return "o1" in model_name or "o3" in model_name or "o4" in model_name
+ 
     def _query_llm(prompt: str | list[dict]):
         server_args = SERVER_PRESETS[server_type].copy()
 
@@ -416,7 +439,12 @@ def create_inference_server_from_presets(server_type: str = None,
             server_args["top_k"] = 1
         if verbose:
             print(f"Querying server {server_type} with args: {server_args}")
-        
+        # check if reasoning model
+        if _is_reasoning_model(server_args["model_name"]):
+            server_args["is_reasoning_model"] = True
+            print(f"Detected reasoning model: {server_args['model_name']}")
+            server_args["reasoning_effort"] = "high"
+
         if time_generation:
             start_time = time.time()
             response = query_server(
