@@ -1,10 +1,10 @@
 anthropic
-modal
+#modal
 numpy
 openai
 packaging
 pydra_config
-torch==2.5.0
+#torch==2.5.0
 tqdm
 datasets
 transformers
