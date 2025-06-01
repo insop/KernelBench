@@ -63,6 +63,9 @@ class GenerationConfig(Config):
         self.model_name = REQUIRED
         self.max_tokens = 4096
         self.temperature = 0.0
+        self.top_p = 1.0
+        self.server_address = "localhost"
+        self.server_port = 30000
 
         # Logging
         # Top Directory to Store Runs
@@ -243,8 +246,11 @@ def main(config: GenerationConfig):
         server_type=config.server_type,
         model_name=config.model_name,
         temperature=config.temperature,
+        top_p=config.top_p,
         max_tokens=config.max_tokens,
         verbose=config.verbose,
+        server_address=config.server_address,
+        server_port=config.server_port,
     )
 
     # Launch workers

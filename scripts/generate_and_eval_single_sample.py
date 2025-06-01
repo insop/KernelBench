@@ -56,7 +56,9 @@ class EvalConfig(Config):
         self.model_name = "deepseek-coder"
         self.max_tokens = 4096
         self.temperature = 0.0
+        self.top_p = 1.0
         self.server_address = "localhost"
+        self.server_port = 30000
 
         # Logging
         self.logdir = os.path.join(REPO_TOP_DIR, "results/eval_logs")
@@ -143,10 +145,12 @@ def main(config: EvalConfig):
         server_type=config.server_type,
         model_name=config.model_name,
         temperature=config.temperature,
+        top_p=config.top_p,
         max_tokens=config.max_tokens,
         verbose=config.verbose,
         time_generation=True,
         server_address=config.server_address,
+        server_port=config.server_port,
     )
 
     # Use appropriate prompt constructor based on backend
@@ -171,6 +175,7 @@ def main(config: EvalConfig):
 
     # Query server with constructed prompt
     custom_kernel = inference_server(custom_prompt)
+    print(f"custom_kernel:\n{custom_kernel}")
     custom_kernel = extract_first_code(custom_kernel, ["python", "cpp"])
     # check LLM is able to generate custom kernel code
     assert (

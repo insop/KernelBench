@@ -122,7 +122,6 @@ def query_server(
     # Select model and client based on arguments
     match server_type:
         case "sglang":
-            import pdb; pdb.set_trace()
             url = f"http://{server_address}:{server_port}"
             client = OpenAI(
                 api_key=SGLANG_KEY, base_url=f"{url}/v1", timeout=None, max_retries=0
