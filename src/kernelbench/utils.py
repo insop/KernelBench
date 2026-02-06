@@ -5,6 +5,7 @@
 import multiprocessing
 from dotenv import load_dotenv
 load_dotenv()  # Load variables from .env early so query_server can see them
+load_dotenv("/workspace/.env")  # Also check /workspace/.env
 import subprocess
 import re
 import random
@@ -143,10 +144,13 @@ def query_server(
             if budget_tokens > 0 and "anthropic" in model_name.lower():
                 completion_kwargs["thinking"] = {"type": "enabled", "budget_tokens": budget_tokens}
         else:
+            is_anthropic = "anthropic" in model_name.lower() or "claude" in model_name.lower()
             # Standard models support temperature and top_p
             completion_kwargs["temperature"] = temperature
-            completion_kwargs["top_p"] = top_p
-            
+            # Anthropic does not allow both temperature and top_p
+            if not is_anthropic:
+                completion_kwargs["top_p"] = top_p
+
             # top_k is not supported by OpenAI models
             if "openai/" not in model_name.lower() and "gpt" not in model_name.lower():
                 completion_kwargs["top_k"] = top_k
@@ -195,6 +199,11 @@ SERVER_PRESETS = {
     },
     "anthropic": {  # for Claude 3.7 Sonnet
         "model_name": "anthropic/claude-3-7-sonnet-20250219",
+        "temperature": 0.8,
+        "max_tokens": 8192,
+    },
+    "anthropic": {  # for Claude 3.7 Sonnet
+        "model_name": "anthropic/claude-opus-4-6",
         "temperature": 0.8,
         "max_tokens": 8192,
     },
